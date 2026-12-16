@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demi-cylindre roulant sans glisser</title>
-<meta name="claude:search" content="Simulation animée d’un demi-cylindre plein qui oscille en roulant sans glisser. On règle le rayon et l’angle de lâcher, puis on compare l’équation complète et l’approximation des petites oscillations (courbes, périodes, mesures).">
 <style>
 :root{color-scheme:light;--bg:#fff;--fg:#17212b;--mu:#6b7785;--li:#d8dee6;--a:#2563eb;--b:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121820;--fg:#e8edf3;--mu:#98a4b3;--li:#303a47;--a:#60a5fa;--b:#fbbf24}}
@@ -25,6 +24,7 @@ p{color:var(--mu)}
 <h1>Demi-cylindre roulant sans glisser</h1>
 <label>Rayon <select id="r"><option value="0.05">50 mm</option><option value="0.1">100 mm</option></select></label>
 <label>θ0 <input id="a" type="range" min="1" max="90" value="30"> <output id="av"></output></label>
+<label>Vitesse <select id="v"><option value="0.5">Normale</option><option value="0.15">Ralenti</option><option value="0.05">Très lent</option></select></label>
 <button id="p">Pause</button>
 <canvas id="s" width="1400" height="520" aria-label="Animation du demi-cylindre"></canvas>
 <p id="i" style="color:var(--fg)"></p>
@@ -78,10 +78,10 @@ function draw(){
   $('i').textContent=`t = ${(i*H).toFixed(2)} s · θ = ${deg(q).toFixed(1)}° · T complète = ${S.T.toFixed(3)} s · T simplifiée = ${Ts.toFixed(3)} s`;
 }
 function loop(now){
-  if(run&&last!==undefined)t=(t+Math.min(.05,(now-last)/1000)*.5)%3;
+  if(run&&last!==undefined)t=(t+Math.min(.05,(now-last)/1000)*$('v').value)%3;
   last=now;draw();requestAnimationFrame(loop);
 }
-[['Acier',.05,.557],['Acier',.1,.783],['Aluminium',.05,.572],['Aluminium',.1,.79],['Laiton',.05],['PVC',.05,.562]].forEach(([n,r,m])=>{
+[['Acier',.05,.557],['Acier',.1,.783],['Aluminium',.05,.572],['Aluminium',.1,.79],['PVC',.05,.562]].forEach(([n,r,m])=>{
   const T=simple(r),row=$('t').insertRow();
   [n,r*1000,T.toFixed(3),m?m.toFixed(3):'à mesurer',m?(100*Math.abs(m-T)/T).toFixed(2):'-'].forEach(v=>row.insertCell().textContent=v);
 });
