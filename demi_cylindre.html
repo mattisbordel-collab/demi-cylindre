@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demi-cylindre roulant sans glisser</title>
+<meta name="claude:search" content="Simulation animée d’un demi-cylindre plein qui oscille en roulant sans glisser. On règle le rayon et l’angle de lâcher, puis on compare l’équation complète et l’approximation des petites oscillations (courbes, périodes, mesures).">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#17212b;--mu:#6b7785;--li:#d8dee6;--a:#2563eb;--b:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121820;--fg:#e8edf3;--mu:#98a4b3;--li:#303a47;--a:#60a5fa;--b:#fbbf24}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121820;--fg:#e8edf3;--mu:#98a4b3;--li:#303a47;--a:#60a5fa;--b:#fbbf24}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:1.3rem}
+label{display:inline-block;margin:0 16px 8px 0}
+canvas{width:100%;display:block;border:1px solid var(--li);border-radius:8px;margin:8px 0}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--li);padding:5px;text-align:center}
+.w{overflow-x:auto}
+p{color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<h1>Demi-cylindre roulant sans glisser</h1>
+<label>Rayon <select id="r"><option value="0.05">50 mm</option><option value="0.1">100 mm</option></select></label>
+<label>θ0 <input id="a" type="range" min="1" max="90" value="30"> <output id="av"></output></label>
+<button id="p">Pause</button>
+<canvas id="s" width="1400" height="520" aria-label="Animation du demi-cylindre"></canvas>
+<p id="i" style="color:var(--fg)"></p>
+<canvas id="g" width="1400" height="460" aria-label="Angle en fonction du temps"></canvas>
+<p>θ (°) sur 3 s : trait plein = équation complète, pointillés = équation simplifiée.</p>
+<div class="w"><table id="t"><tr><th>Matériau</th><th>R (mm)</th><th>T théorique (s)</th><th>T mesurée (s)</th><th>Écart (%)</th></tr></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),G=9.81,H=.001;
+const dist=R=>4*R/(3*Math.PI);
+const simple=R=>2*Math.PI*Math.sqrt(R*(1.5*R-2*dist(R))/(G*dist(R)));
+function solve(R,a){
+  const d=dist(R),f=(q,w)=>[w,-(R*d*Math.sin(q)*w*w+G*d*Math.sin(q))/(1.5*R*R-2*R*d*Math.cos(q))];
+  let q=a,w=0,T=0;const out=[q];
+  for(let i=1;i<=5000;i++){
+    const k=f(q,w),l=f(q+H/2*k[0],w+H/2*k[1]),m=f(q+H/2*l[0],w+H/2*l[1]),n=f(q+H*m[0],w+H*m[1]);
+    const nq=q+H/6*(k[0]+2*l[0]+2*m[0]+n[0]);
+    w+=H/6*(k[1]+2*l[1]+2*m[1]+n[1]);
+    if(!T&&nq<=0)T=4*H*(i-1+q/(q-nq));
+    q=nq;out.push(q);
+  }
+  return{q:out,T};
+}
+let R,A,S,t=0,run=true,last;
+function update(){
+  R=+$('r').value;A=$('a').value*Math.PI/180;S=solve(R,A);t=0;
+  $('av').textContent=$('a').value+'°';
+}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n);
+function draw(){
+  const i=Math.min(3000,Math.round(t/H)),q=S.q[i],fg=css('--fg'),a=css('--a'),b=css('--b');
+  let c=$('s').getContext('2d');c.clearRect(0,0,1400,520);
+  const k=230,y=450,ox=700-k*q,oy=y-k,d=k*4/(3*Math.PI),gx=ox+d*Math.sin(q),gy=oy+d*Math.cos(q);
+  c.strokeStyle=fg;c.lineWidth=4;c.beginPath();c.moveTo(20,y);c.lineTo(1380,y);c.stroke();
+  c.fillStyle=a;c.beginPath();c.arc(ox,oy,k,q,q+Math.PI);c.closePath();c.fill();c.stroke();
+  c.font='bold 34px system-ui';
+  [['O',ox,oy,fg],['G',gx,gy,'#dc2626'],['I',ox,y,fg]].forEach(([n,x,v,col])=>{
+    c.fillStyle=col;c.beginPath();c.arc(x,v,9,0,7);c.fill();c.fillStyle=fg;c.fillText(n,x+14,n=='I'?v+40:v-10);
+  });
+  c=$('g').getContext('2d');c.clearRect(0,0,1400,460);
+  const m=A*180/Math.PI,X=s=>80+s*430,Y=v=>220-v/m*180,deg=r=>r*180/Math.PI,Ts=simple(R);
+  c.font='26px system-ui';c.fillStyle=fg;c.strokeStyle=css('--li');c.lineWidth=2;
+  [-m,0,m].forEach(v=>{c.beginPath();c.moveTo(80,Y(v));c.lineTo(1370,Y(v));c.stroke();c.fillText(v.toFixed(0)+'°',10,Y(v)+8)});
+  [0,1,2,3].forEach(s=>c.fillText(s+' s',X(s)-15,445));
+  [[a,[],s=>deg(S.q[Math.round(s/H)])],[b,[14,10],s=>m*Math.cos(2*Math.PI*s/Ts)]].forEach(([col,dash,f])=>{
+    c.strokeStyle=col;c.lineWidth=4;c.setLineDash(dash);c.beginPath();
+    for(let n=0;n<=600;n++)c.lineTo(X(n/200),Y(f(n/200)));
+    c.stroke();c.setLineDash([]);
+  });
+  c.fillStyle='#dc2626';c.beginPath();c.arc(X(i*H),Y(deg(q)),10,0,7);c.fill();
+  $('i').textContent=`t = ${(i*H).toFixed(2)} s · θ = ${deg(q).toFixed(1)}° · T complète = ${S.T.toFixed(3)} s · T simplifiée = ${Ts.toFixed(3)} s`;
+}
+function loop(now){
+  if(run&&last!==undefined)t=(t+Math.min(.05,(now-last)/1000)*.5)%3;
+  last=now;draw();requestAnimationFrame(loop);
+}
+[['Acier',.05,.557],['Acier',.1,.783],['Aluminium',.05,.572],['Aluminium',.1,.79],['Laiton',.05],['PVC',.05,.562]].forEach(([n,r,m])=>{
+  const T=simple(r),row=$('t').insertRow();
+  [n,r*1000,T.toFixed(3),m?m.toFixed(3):'à mesurer',m?(100*Math.abs(m-T)/T).toFixed(2):'-'].forEach(v=>row.insertCell().textContent=v);
+});
+$('r').onchange=$('a').oninput=update;
+$('p').onclick=()=>{run=!run;$('p').textContent=run?'Pause':'Lecture'};
+update();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
